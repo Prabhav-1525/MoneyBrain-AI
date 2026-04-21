@@ -1,0 +1,96 @@
+{
+  "name": "MoneyBrain AI – Document Analysis Automation",
+  "description": "Triggered when a user uploads a financial document. Sends text to AI, stores insights, notifies user.",
+  "active": true,
+  "nodes": [
+    {
+      "id": "trigger",
+      "name": "Supabase: New Document Uploaded",
+      "type": "n8n-nodes-base.supabaseTrigger",
+      "parameters": {
+        "event": "INSERT",
+        "schema": "public",
+        "table": "documents"
+      }
+    },
+    {
+      "id": "extract",
+      "name": "Extract Fields",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "values": {
+          "userId":   "={{ $json.user_id }}",
+          "docId":    "={{ $json.id }}",
+          "content":  "={{ $json.content_preview }}",
+          "docType":  "={{ $json.document_type }}"
+        }
+      }
+    },
+    {
+      "id": "analyze",
+      "name": "MoneyBrain AI: Analyse Document",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.MoneyBrain AI_API_URL }}/api/documents/analyze",
+        "headers": {
+          "Authorization": "Bearer {{ $env.MoneyBrain AI_SERVICE_TOKEN }}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "documentText": "={{ $node.extract.json.content }}",
+          "documentType": "={{ $node.extract.json.docType }}"
+        }
+      }
+    },
+    {
+      "id": "store",
+      "name": "Supabase: Update AI Analysis",
+      "type": "n8n-nodes-base.supabase",
+      "parameters": {
+        "operation": "update",
+        "table": "documents",
+        "filters": { "id": "={{ $node.extract.json.docId }}" },
+        "fields": {
+          "ai_analysis": "={{ $node.analyze.json.analysis }}"
+        }
+      }
+    },
+    {
+      "id": "store_rec",
+      "name": "Supabase: Store AI Recommendation",
+      "type": "n8n-nodes-base.supabase",
+      "parameters": {
+        "operation": "insert",
+        "table": "ai_recommendations",
+        "fields": {
+          "user_id":        "={{ $node.extract.json.userId }}",
+          "type":           "document_analysis",
+          "recommendation": "={{ $node.analyze.json.analysis }}",
+          "is_read":        false
+        }
+      }
+    },
+    {
+      "id": "notify",
+      "name": "HTTP: Notify User",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.MoneyBrain AI_API_URL }}/api/notifications/push",
+        "body": {
+          "userId":  "={{ $node.extract.json.userId }}",
+          "message": "Your financial document has been analysed. View insights on your dashboard.",
+          "type":    "document_ready"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Supabase: New Document Uploaded" : { "main": [["Extract Fields"]] },
+    "Extract Fields"                   : { "main": [["MoneyBrain AI: Analyse Document"]] },
+    "MoneyBrain AI: Analyse Document"         : { "main": [["Supabase: Update AI Analysis"]] },
+    "Supabase: Update AI Analysis"     : { "main": [["Supabase: Store AI Recommendation"]] },
+    "Supabase: Store AI Recommendation": { "main": [["HTTP: Notify User"]] }
+  }
+}
