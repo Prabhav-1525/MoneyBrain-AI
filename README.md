@@ -422,5 +422,11 @@ POST   /api/portfolio/optimize         AI portfolio
 
 ---
 
-Built with ❤️ for Indian investors
-Tech: Next.js · Node.js · Supabase · Gemini AI · Alpha Vantage
+## 👨‍💻 Author
+
+Developed and maintained by **Prabhav Saxena**.
+
+- GitHub: [@Prabhav-1525](https://github.com/Prabhav-1525)
+- LinkedIn: [Prabhav Saxena](https://www.linkedin.com/in/prabhav-saxena15)
+- Email: prabhavsaxena1525@gmail.com
+
